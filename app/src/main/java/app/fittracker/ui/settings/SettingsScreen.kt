@@ -4,6 +4,7 @@ package app.fittracker.ui.settings
 
 import android.content.Intent
 import android.provider.Settings as AndroidSettings
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -42,6 +42,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -62,20 +63,20 @@ import app.fittracker.FitApp
 import app.fittracker.R
 import app.fittracker.data.Exercise
 import app.fittracker.domain.StartLevel
-import app.fittracker.ui.start.startLevelLabel
-import app.fittracker.ui.FitCard
+import app.fittracker.ui.BackButton
 import app.fittracker.ui.currentLocale
 import app.fittracker.ui.exerciseName
 import app.fittracker.ui.figure.MoveFigure
 import app.fittracker.ui.figure.Poses
-import app.fittracker.ui.setAmount
-import app.fittracker.ui.theme.brand
 import app.fittracker.ui.rememberUpdater
+import app.fittracker.ui.setAmount
+import app.fittracker.ui.start.startLevelLabel
+import app.fittracker.ui.theme.brand
 import app.fittracker.ui.today.rememberSystemStatus
+import app.fittracker.ui.totalAmount
 import app.fittracker.ui.updateAction
 import app.fittracker.ui.updateStatusText
 import app.fittracker.update.UpdateState
-import app.fittracker.ui.totalAmount
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -98,21 +99,34 @@ fun SettingsScreen(onEditExercise: (Long) -> Unit, onAddExercise: () -> Unit) {
 
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         val s = state ?: return@Scaffold
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item {
-                Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp))
-            }
-            item {
-                FitCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.settings_reminders), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                            BatteryChip()
+        var page by rememberSaveable { mutableStateOf(SettingsPage.Overview) }
+        BackHandler(page != SettingsPage.Overview) { page = SettingsPage.Overview }
+        key(page) {
+            LazyColumn(
+                Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            ) {
+                item {
+                    if (page != SettingsPage.Overview) BackButton { page = SettingsPage.Overview }
+                    Text(stringResource(page.title), style = MaterialTheme.typography.headlineLarge)
+                }
+                when (page) {
+                    SettingsPage.Overview -> item {
+                        SectionTitle(stringResource(R.string.settings_reminders))
+                        SwitchRow(stringResource(R.string.settings_paused), s.settings.paused, vm::setPaused)
+                        SettingsLink(R.string.schedule, s.settings.reminderTimes.joinToString(", ") { timeFormat.format(it) }) {
+                            page = SettingsPage.Schedule
                         }
+                        SwitchRow(stringResource(R.string.settings_weekends), s.settings.weekends, vm::setWeekends)
+                        if (!rememberSystemStatus().batteryUnrestricted) BatteryChip()
+                        SectionTitle(stringResource(R.string.training))
+                        SettingsLink(R.string.manage_moves) { page = SettingsPage.Moves }
+                        DifficultySettings(s.settings.avoidFloor, s.settings.startLevel, vm::setAvoidFloor, vm::setStartLevel)
+                        SectionTitle(stringResource(R.string.app_section))
+                        if (vm.languageSupported) SettingsLink(R.string.settings_language) { page = SettingsPage.Language }
+                        SettingsLink(R.string.settings_updates, BuildConfig.VERSION_NAME) { page = SettingsPage.Updates }
+                    }
+                    SettingsPage.Schedule -> item {
                         s.settings.reminderTimes.forEach { time ->
                             TimeRow(
                                 label = timeFormat.format(time),
@@ -133,27 +147,11 @@ fun SettingsScreen(onEditExercise: (Long) -> Unit, onAddExercise: () -> Unit) {
                             Text(stringResource(R.string.settings_add_time), style = MaterialTheme.typography.titleSmall)
                         }
                         Text(stringResource(R.string.settings_times_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        SwitchRow(stringResource(R.string.settings_weekends), s.settings.weekends, vm::setWeekends)
-                        SwitchRow(stringResource(R.string.settings_paused), s.settings.paused, vm::setPaused)
+                        BatteryChip()
                     }
-                }
-            }
-            if (vm.languageSupported) {
-                item {
-                    FitCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                            Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.titleMedium)
-                            LanguagePicker(vm)
-                        }
-                    }
-                }
-            }
-            item { UpdatesCard(s.settings.autoUpdateCheck, vm::setAutoUpdateCheck) }
-            item { DifficultyCard(s.settings.avoidFloor, s.settings.startLevel, vm::setAvoidFloor, vm::setStartLevel) }
-            item {
-                FitCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        Text(stringResource(R.string.settings_moves), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 4.dp))
+                    SettingsPage.Moves -> item {
+                        Text(stringResource(R.string.settings_difficulty_hint), Modifier.padding(vertical = 10.dp),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         // One row per ladder, showing the version in use, so the list doesn't grow with every easier version.
                         s.moves.ladders.forEach { ladder ->
                             val (exercise, goal) = ladder.current ?: ladder.rungs.last()
@@ -169,6 +167,8 @@ fun SettingsScreen(onEditExercise: (Long) -> Unit, onAddExercise: () -> Unit) {
                         }
                         OutlinedButton(onClick = onAddExercise, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(stringResource(R.string.settings_add_move)) }
                     }
+                    SettingsPage.Language -> item { LanguagePicker(vm) }
+                    SettingsPage.Updates -> item { UpdateSettings(s.settings.autoUpdateCheck, vm::setAutoUpdateCheck) }
                 }
             }
         }
@@ -223,29 +223,20 @@ private fun MoveRow(exercise: Exercise, goal: Int, version: String?, off: Boolea
 }
 
 @Composable
-private fun DifficultyCard(avoidFloor: Boolean, level: StartLevel?, onAvoidFloor: (Boolean) -> Unit, onLevel: (StartLevel) -> Unit) {
+private fun DifficultySettings(avoidFloor: Boolean, level: StartLevel?, onAvoidFloor: (Boolean) -> Unit, onLevel: (StartLevel) -> Unit) {
     var choosing by rememberSaveable { mutableStateOf(false) }
-    FitCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(stringResource(R.string.settings_difficulty), style = MaterialTheme.typography.titleMedium)
+    Column(Modifier.padding(vertical = 6.dp)) {
+        SwitchRow(stringResource(R.string.settings_avoid_floor), avoidFloor, onAvoidFloor)
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { choosing = true }.padding(vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.settings_start_level), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Text(
-                stringResource(R.string.settings_difficulty_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp, bottom = 4.dp),
+                level?.let { stringResource(startLevelLabel(it)) } ?: stringResource(R.string.settings_start_level_none),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.primary,
             )
-            SwitchRow(stringResource(R.string.settings_avoid_floor), avoidFloor, onAvoidFloor)
-            Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button) { choosing = true }.padding(vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.settings_start_level), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    level?.let { stringResource(startLevelLabel(it)) } ?: stringResource(R.string.settings_start_level_none),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
         }
     }
     if (choosing) {
@@ -280,28 +271,26 @@ private fun DifficultyCard(avoidFloor: Boolean, level: StartLevel?, onAvoidFloor
 }
 
 @Composable
-private fun UpdatesCard(autoCheck: Boolean, onAutoCheck: (Boolean) -> Unit) {
+private fun UpdateSettings(autoCheck: Boolean, onAutoCheck: (Boolean) -> Unit) {
     val updater = rememberUpdater()
     val update by updater.state.collectAsStateWithLifecycle()
     val action = updateAction(update, updater)
-    FitCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.settings_updates), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            updateStatusText(update)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            if (action != null) {
-                Button(onClick = action.run, modifier = Modifier.fillMaxWidth()) { Text(action.label) }
-            } else {
-                val idle = update is UpdateState.Idle || update is UpdateState.UpToDate
-                OutlinedButton(onClick = updater::checkNow, enabled = idle, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.settings_update_check))
-                }
-            }
-            SwitchRow(stringResource(R.string.settings_update_auto), autoCheck, onAutoCheck)
-            Text(stringResource(R.string.settings_update_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.settings_updates), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        updateStatusText(update)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        if (action != null) {
+            Button(onClick = action.run, modifier = Modifier.fillMaxWidth()) { Text(action.label) }
+        } else {
+            val idle = update is UpdateState.Idle || update is UpdateState.UpToDate
+            OutlinedButton(onClick = updater::checkNow, enabled = idle, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.settings_update_check))
+            }
+        }
+        SwitchRow(stringResource(R.string.settings_update_auto), autoCheck, onAutoCheck)
+        Text(stringResource(R.string.settings_update_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -393,5 +382,34 @@ private fun LanguagePicker(vm: SettingsViewModel) {
                 Text(labels.getValue(lang))
             }
         }
+    }
+}
+
+
+private enum class SettingsPage(val title: Int) {
+    Overview(R.string.settings_title),
+    Schedule(R.string.schedule),
+    Moves(R.string.manage_moves),
+    Language(R.string.settings_language),
+    Updates(R.string.settings_updates),
+}
+
+@Composable
+private fun SectionTitle(label: String) {
+    Text(label, Modifier.padding(top = 22.dp, bottom = 6.dp),
+        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+}
+
+@Composable
+private fun SettingsLink(title: Int, detail: String = "", onClick: () -> Unit) {
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
+            if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(painterResource(R.drawable.ic_chevron_right), null)
     }
 }

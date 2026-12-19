@@ -1,7 +1,6 @@
 package app.fittracker.ui.start
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,7 +17,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -55,7 +53,6 @@ fun startLevelLabel(level: StartLevel): Int = options.first { it.level == level 
 fun StartLevelScreen(onChosen: (StartLevel) -> Unit) {
     // Nothing preselected: the answer should be a real choice, not a default someone taps past.
     var selected by rememberSaveable { mutableStateOf<StartLevel?>(null) }
-    val brand = MaterialTheme.brand
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -69,14 +66,14 @@ fun StartLevelScreen(onChosen: (StartLevel) -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             options.forEach { option ->
-                LevelCard(option, selected == option.level) { selected = option.level }
+                LevelRow(option, selected == option.level) { selected = option.level }
             }
             Spacer(Modifier.height(4.dp))
             Button(
                 onClick = { selected?.let(onChosen) },
                 enabled = selected != null,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = brand.accent, contentColor = brand.onAccent),
+                shape = RoundedCornerShape(14.dp),
             ) { Text(stringResource(R.string.start_level_start), style = MaterialTheme.typography.titleMedium) }
             Text(
                 stringResource(R.string.start_level_later),
@@ -88,12 +85,11 @@ fun StartLevelScreen(onChosen: (StartLevel) -> Unit) {
 }
 
 @Composable
-private fun LevelCard(option: LevelOption, selected: Boolean, onSelect: () -> Unit) {
+private fun LevelRow(option: LevelOption, selected: Boolean, onSelect: () -> Unit) {
     val brand = MaterialTheme.brand
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = brand.card,
-        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
         modifier = Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onSelect),
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -101,7 +97,7 @@ private fun LevelCard(option: LevelOption, selected: Boolean, onSelect: () -> Un
                 Poses.forKey(option.poseKey),
                 contentDescription = null,
                 animate = selected,
-                modifier = Modifier.width(88.dp).background(brand.track, RoundedCornerShape(12.dp)).padding(6.dp),
+                modifier = Modifier.width(88.dp).padding(6.dp),
                 color = brand.figure,
                 accent = brand.accent,
             )

@@ -8,8 +8,8 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,9 +28,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
@@ -41,26 +41,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,27 +60,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.fittracker.FitApp
 import app.fittracker.R
 import app.fittracker.data.ExerciseProgress
-import app.fittracker.ui.FitCard
-import app.fittracker.ui.SetSegments
 import app.fittracker.ui.currentLocale
 import app.fittracker.ui.exerciseName
-import app.fittracker.ui.figure.MoveFigure
-import app.fittracker.ui.figure.Poses
 import app.fittracker.ui.formatDayLabel
 import app.fittracker.ui.formatTime
 import app.fittracker.ui.rememberUpdater
-import app.fittracker.ui.showOnToday
-import app.fittracker.ui.updateAction
-import app.fittracker.ui.updateStatusText
 import app.fittracker.ui.setAmount
+import app.fittracker.ui.showOnToday
 import app.fittracker.ui.theme.brand
 import app.fittracker.ui.totalAmount
-
-/** No move picked yet: the first unfinished one opens by default. */
-private const val AUTO = Long.MIN_VALUE
-
-/** The user closed every card. */
-private const val COLLAPSED = Long.MIN_VALUE + 1
+import app.fittracker.ui.updateAction
+import app.fittracker.ui.updateStatusText
 
 @Composable
 fun TodayScreen(
@@ -100,165 +82,95 @@ fun TodayScreen(
     val app = LocalContext.current.applicationContext as FitApp
     val vm: TodayViewModel = viewModel { TodayViewModel(app) }
     val state by vm.state.collectAsStateWithLifecycle()
-    // Only one unfinished move shows its buttons at a time, so all four focus moves fit without scrolling.
-    var pickedOpen by rememberSaveable { mutableLongStateOf(AUTO) }
-    // Finished moves open separately, so adding a bonus set doesn't close the move you're working on.
-    var pickedDone by rememberSaveable { mutableLongStateOf(COLLAPSED) }
+    var expanded by rememberSaveable { mutableStateOf<Long?>(null) }
 
     Scaffold { padding ->
         val s = state ?: return@Scaffold
         val open = s.day.focus.filter { !it.goalMet }
         val finished = s.day.focus.filter { it.goalMet }
-        // A picked move that just reached its goal hands over to the next unfinished one.
-        val expanded = when {
-            pickedOpen == COLLAPSED -> null
-            open.any { it.exercise.id == pickedOpen } -> pickedOpen
-            else -> open.firstOrNull()?.exercise?.id
-        }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
         ) {
-            item { Header(s) }
             if (s.day.focus.isEmpty()) {
                 item { EmptyFocus(onOpenSettings) }
             } else {
-                item { HeroCard(s, onStartRound, onSingle) }
+                item { TodayHeader(s, onStartRound, onSingle) }
             }
-            item { Nudges(s, onDismissMissed = vm::dismissMissedReminder) }
-            if (s.day.focus.isNotEmpty()) item { FocusHeader(s) }
-            items(open, key = { it.exercise.id }) { p ->
-                MoveCard(
+            item { Box(Modifier.padding(horizontal = 20.dp)) { Nudges(s, onDismissMissed = vm::dismissMissedReminder) } }
+            if (s.day.focus.isNotEmpty()) item {
+                Row(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.focus_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.cd_goals_met, finished.size, s.day.focus.size),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            items(open + finished, key = { it.exercise.id }) { p ->
+                val id = p.exercise.id
+                MoveRow(
                     progress = p,
-                    isNew = p.exercise.id in s.newMoves,
-                    expanded = expanded == p.exercise.id,
-                    onToggle = { pickedOpen = if (expanded == p.exercise.id) COLLAPSED else p.exercise.id },
-                    onAdd = { vm.addSet(p.exercise.id, p.exercise.amountPerSet) },
-                    onUndo = { vm.undo(p.exercise.id, s.day.date) },
-                    onSwap = { vm.swap(p.exercise.id, s.day.date) },
-                    onOpen = { onOpenTutorial(p.exercise.id) },
+                    isNew = !p.goalMet && id in s.newMoves,
+                    expanded = expanded == id,
+                    onToggle = { expanded = if (expanded == id) null else id },
+                    onAdd = { vm.addSet(id, p.exercise.amountPerSet) },
+                    onUndo = { vm.undo(id, s.day.date) },
+                    onSwap = if (p.goalMet) null else ({ vm.swap(id, s.day.date) }),
+                    onOpen = { onOpenTutorial(id) },
                 )
             }
-            items(finished, key = { it.exercise.id }) { p ->
-                if (pickedDone == p.exercise.id) {
-                    MoveCard(
-                        progress = p,
-                        isNew = false,
-                        expanded = true,
-                        onToggle = { pickedDone = COLLAPSED },
-                        onAdd = { vm.addSet(p.exercise.id, p.exercise.amountPerSet) },
-                        onUndo = { vm.undo(p.exercise.id, s.day.date) },
-                        onSwap = null,
-                        onOpen = { onOpenTutorial(p.exercise.id) },
-                    )
-                } else {
-                    DoneRow(p, onClick = { pickedDone = p.exercise.id })
-                }
-            }
-            if (s.day.others.isNotEmpty()) {
-                item {
-                    Text(stringResource(R.string.others_header), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp, start = 4.dp))
-                }
-                items(s.day.others, key = { it.exercise.id }) { p ->
-                    OtherMoveRow(
-                        progress = p,
-                        onAdd = { vm.addSet(p.exercise.id, p.exercise.amountPerSet) },
-                        onUndo = { vm.undo(p.exercise.id, s.day.date) },
-                        onOpen = { onOpenTutorial(p.exercise.id) },
-                    )
-                }
-            }
+            item { Reminder(s) }
         }
     }
 }
 
 @Composable
-private fun Header(state: TodayUiState) {
-    Column(Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
-        Text(
-            formatDayLabel(state.day.date, currentLocale()).uppercase(currentLocale()),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(stringResource(R.string.today_title), style = MaterialTheme.typography.headlineLarge)
-    }
-}
-
-@Composable
-private fun HeroCard(state: TodayUiState, onStartRound: () -> Unit, onSingle: () -> Unit) {
+private fun TodayHeader(state: TodayUiState, onStartRound: () -> Unit, onSingle: () -> Unit) {
     val brand = MaterialTheme.brand
-    val focus = state.day.focus
     val round = state.day.round
-    val goalsMet = focus.count { it.goalMet }
-    Surface(color = brand.hero, contentColor = brand.onHero, shape = RoundedCornerShape(24.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val ringLabel = stringResource(R.string.cd_goals_met, goalsMet, focus.size)
-                Box(Modifier.size(96.dp).clearAndSetSemantics { contentDescription = ringLabel }, contentAlignment = Alignment.Center) {
-                    GoalRing(focus)
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("$goalsMet/${focus.size}", style = MaterialTheme.typography.headlineSmall)
-                        Text(stringResource(R.string.today_goals_label), style = MaterialTheme.typography.labelSmall, color = brand.onHero.copy(alpha = 0.7f))
+    val next = round.items.firstOrNull()
+    val move = state.day.focus.firstOrNull { it.exercise.id == next?.exerciseId }
+    val lastSet = next != null && round.items.size == 1 && move != null && move.done + next.amount >= move.goal
+    Surface(color = brand.hero, contentColor = brand.onHero) {
+        Column {
+            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.today_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Text(formatDayLabel(state.day.date, currentLocale()), style = MaterialTheme.typography.bodyMedium)
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    if (move == null || next == null) stringResource(R.string.hero_well_done)
+                    else stringResource(R.string.next_exercise, setAmount(move.exercise, next.amount), exerciseName(move.exercise)),
+                    style = MaterialTheme.typography.headlineLarge,
+                )
+                Text(
+                    when {
+                        round.isEmpty -> stringResource(R.string.hero_all_done)
+                        lastSet -> stringResource(R.string.last_set)
+                        else -> pluralStringResource(R.plurals.round_moves, round.items.size, round.items.size)
+                    },
+                    style = MaterialTheme.typography.bodyMedium, color = brand.onHero.copy(alpha = 0.85f),
+                )
+                if (state.streak > 0) StreakPill(state.streak, Modifier.padding(top = 8.dp))
+                if (!round.isEmpty) {
+                    Spacer(Modifier.height(16.dp))
+                    Button(
+                        onClick = onStartRound, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = brand.accent, contentColor = brand.onAccent),
+                    ) {
+                        Text(stringResource(R.string.start_numbered_round, round.roundNumber) + " · " +
+                            stringResource(R.string.about_minutes, round.estimatedMinutes), style = MaterialTheme.typography.titleMedium)
+                    }
+                    if (!lastSet) TextButton(onClick = onSingle, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.single_set), color = brand.onHero)
                     }
                 }
-                Spacer(Modifier.width(16.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(if (round.isEmpty) R.string.hero_all_done else R.string.hero_next_up).uppercase(currentLocale()),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = brand.onHero.copy(alpha = 0.7f),
-                    )
-                    Text(
-                        if (round.isEmpty) stringResource(R.string.hero_well_done) else stringResource(R.string.hero_round, round.roundNumber),
-                        style = MaterialTheme.typography.headlineMedium,
-                    )
-                    if (state.streak > 0) StreakPill(state.streak, Modifier.padding(top = 8.dp))
-                }
             }
-            ForestView(state.sets)
-            if (!round.isEmpty) {
-                Button(
-                    onClick = onStartRound,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = brand.accent, contentColor = brand.onAccent),
-                ) {
-                    Text(stringResource(R.string.start_round), style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        pluralStringResource(R.plurals.round_moves, round.items.size, round.items.size) + " · " +
-                            stringResource(R.string.about_minutes, round.estimatedMinutes),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = brand.onAccent.copy(alpha = 0.7f),
-                    )
-                }
-                TextButton(onClick = onSingle, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.single_set), color = brand.onHero)
-                }
-            }
+            ForestView(state.sets, showCaption = false)
         }
     }
-}
-
-/** One arc per focus move, filled by that move's progress, so the ring reads as "which moves are left". */
-@Composable
-private fun GoalRing(focus: List<ExerciseProgress>) {
-    val brand = MaterialTheme.brand
-    Canvas(Modifier.fillMaxSize()) {
-        val stroke = 9.dp.toPx()
-        val inset = stroke / 2
-        val arcSize = Size(size.width - stroke, size.height - stroke)
-        val n = focus.size.coerceAtLeast(1)
-        val gap = if (n > 1) 14f else 0f
-        val sweep = 360f / n - gap
-        focus.forEachIndexed { i, p ->
-            val start = -90f + i * (360f / n) + gap / 2
-            val style = Stroke(stroke, cap = StrokeCap.Round)
-            drawArc(brand.onHero.copy(alpha = 0.18f), start, sweep, false, Offset(inset, inset), arcSize, style = style)
-            val fraction = if (p.goal > 0) (p.done.toFloat() / p.goal).coerceIn(0f, 1f) else 0f
-            if (fraction > 0f) drawArc(brand.accent, start, sweep * fraction, false, Offset(inset, inset), arcSize, style = style)
-        }
-    }
+    Box(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) { ForestCaption(state.sets) }
 }
 
 @Composable
@@ -276,12 +188,10 @@ fun StreakPill(streak: Int, modifier: Modifier = Modifier) {
 
 @Composable
 private fun EmptyFocus(onOpenSettings: () -> Unit) {
-    FitCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.empty_focus_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.empty_focus_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Button(onClick = onOpenSettings) { Text(stringResource(R.string.empty_focus_button)) }
-        }
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.empty_focus_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.empty_focus_text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Button(onClick = onOpenSettings) { Text(stringResource(R.string.empty_focus_button)) }
     }
 }
 
@@ -376,21 +286,18 @@ private fun Nudge(
 }
 
 @Composable
-private fun FocusHeader(state: TodayUiState) {
+private fun Reminder(state: TodayUiState) {
     val locale = currentLocale()
     val reminder = when {
         state.paused -> stringResource(R.string.reminders_paused)
         state.nextReminderAt != null -> stringResource(R.string.next_reminder, formatTime(state.nextReminderAt, locale))
         else -> stringResource(R.string.no_reminders)
     }
-    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp), verticalAlignment = Alignment.Bottom) {
-        Text(stringResource(R.string.focus_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-        Text(reminder, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    Text(reminder, Modifier.padding(20.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
-private fun MoveCard(
+private fun MoveRow(
     progress: ExerciseProgress,
     isNew: Boolean,
     expanded: Boolean,
@@ -403,116 +310,39 @@ private fun MoveCard(
     val e = progress.exercise
     val name = exerciseName(e)
     val openLabel = stringResource(R.string.cd_open_tutorial, name)
-    FitCard(Modifier.fillMaxWidth().animateContentSize(), onClick = onToggle) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MoveFigure(
-                    pose = Poses.forKey(e.builtIn?.key),
-                    contentDescription = null,
-                    animate = false,
-                    modifier = Modifier
-                        .width(72.dp)
-                        .background(MaterialTheme.brand.track, RoundedCornerShape(12.dp))
-                        .padding(4.dp)
-                        .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpen)
-                        .semantics { contentDescription = openLabel },
-                    color = MaterialTheme.brand.figure,
-                )
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        if (isNew) {
-                            Spacer(Modifier.width(6.dp))
-                            Badge(containerColor = MaterialTheme.brand.accent, contentColor = MaterialTheme.brand.onAccent) { Text(stringResource(R.string.new_move)) }
-                        }
-                    }
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(totalAmount(e.unit, progress.done), style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            " / " + totalAmount(e.unit, progress.goal),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = 2.dp),
-                        )
-                    }
-                    SetSegments(progress.done, progress.goal, e.amountPerSet, Modifier.padding(top = 6.dp))
+    Column(Modifier.padding(horizontal = 20.dp).animateContentSize()) {
+        Row(Modifier.fillMaxWidth().clickable(onClick = onToggle).heightIn(min = 56.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            if (progress.goalMet) {
+                Icon(painterResource(R.drawable.ic_check), stringResource(R.string.cd_done), Modifier.size(20.dp), tint = MaterialTheme.brand.done)
+            } else {
+                Box(Modifier.size(20.dp).padding(3.dp).border(1.dp, MaterialTheme.colorScheme.outline, CircleShape))
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 6.dp)) {
+                Text(name, style = MaterialTheme.typography.titleMedium)
+                if (isNew) Text(stringResource(R.string.new_move), style = MaterialTheme.typography.labelSmall)
+            }
+            Text(stringResource(R.string.progress_of, totalAmount(e.unit, progress.done), totalAmount(e.unit, progress.goal)),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(20.dp).rotate(if (expanded) 90f else 0f))
+        }
+        if (expanded) {
+            TextButton(onClick = onOpen) { Text(openLabel) }
+            Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val undoLabel = stringResource(R.string.cd_undo_set, name)
+                OutlinedIconButton(
+                    onClick = onUndo,
+                    enabled = progress.done > 0,
+                    modifier = Modifier.size(48.dp).semantics { contentDescription = undoLabel },
+                ) { Icon(painterResource(R.drawable.ic_undo), contentDescription = null) }
+                val amount = setAmount(e)
+                val addLabel = stringResource(R.string.cd_add_set, amount, name)
+                Button(onClick = onAdd, modifier = Modifier.weight(1f).height(48.dp).semantics { contentDescription = addLabel }) {
+                    Text("+ $amount", style = MaterialTheme.typography.titleMedium)
                 }
-            }
-            if (expanded) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    val undoLabel = stringResource(R.string.cd_undo_set, name)
-                    OutlinedIconButton(
-                        onClick = onUndo,
-                        enabled = progress.done > 0,
-                        modifier = Modifier.size(48.dp).semantics { contentDescription = undoLabel },
-                    ) { Icon(painterResource(R.drawable.ic_undo), contentDescription = null) }
-                    val amount = setAmount(e)
-                    val addLabel = stringResource(R.string.cd_add_set, amount, name)
-                    Button(onClick = onAdd, modifier = Modifier.weight(1f).height(48.dp).semantics { contentDescription = addLabel }) {
-                        Text("+ $amount", style = MaterialTheme.typography.titleMedium)
-                    }
-                    if (onSwap != null) TextButton(onClick = onSwap) { Text(stringResource(R.string.swap)) }
-                }
+                if (onSwap != null) TextButton(onClick = onSwap) { Text(stringResource(R.string.swap)) }
             }
         }
-    }
-}
-
-/** A finished focus move shrinks to one line, so the eye lands on what is still left. */
-@Composable
-private fun DoneRow(progress: ExerciseProgress, onClick: () -> Unit) {
-    val brand = MaterialTheme.brand
-    val e = progress.exercise
-    FitCard(Modifier.fillMaxWidth(), onClick = onClick, color = brand.doneContainer) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(26.dp).background(brand.done, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_check), contentDescription = stringResource(R.string.cd_done), tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(16.dp))
-            }
-            Spacer(Modifier.width(12.dp))
-            Text(exerciseName(e), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            Text(
-                stringResource(R.string.progress_of, totalAmount(e.unit, progress.done), totalAmount(e.unit, progress.goal)),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun OtherMoveRow(progress: ExerciseProgress, onAdd: () -> Unit, onUndo: () -> Unit, onOpen: () -> Unit) {
-    val e = progress.exercise
-    val name = exerciseName(e)
-    val openLabel = stringResource(R.string.cd_open_tutorial, name)
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-        Row(
-            Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpen).padding(vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MoveFigure(
-                pose = Poses.forKey(e.builtIn?.key),
-                contentDescription = null,
-                animate = false,
-                modifier = Modifier.width(48.dp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text(name, style = MaterialTheme.typography.bodyLarge)
-                if (progress.done > 0) {
-                    Text(totalAmount(e.unit, progress.done), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-        if (progress.done > 0) {
-            val undoLabel = stringResource(R.string.cd_undo_set, name)
-            TextButton(onClick = onUndo, modifier = Modifier.semantics { contentDescription = undoLabel }) {
-                Icon(painterResource(R.drawable.ic_undo), contentDescription = null, modifier = Modifier.size(18.dp))
-            }
-        }
-        val amount = setAmount(e)
-        val addLabel = stringResource(R.string.cd_add_set, amount, name)
-        TextButton(onClick = onAdd, modifier = Modifier.semantics { contentDescription = addLabel }) { Text("+$amount") }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }

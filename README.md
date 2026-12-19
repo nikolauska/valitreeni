@@ -5,9 +5,9 @@
 Välitreeni (Finnish for "in-between workout") is an Android app for doing bodyweight exercises at home in short bursts across the day, instead of finding an hour for the gym. A few times a day it reminds you to do one quick round, a set of each of today's moves. That takes two or three minutes, and by the evening the day's goals are done.
 
 <p align="center">
-  <img src="docs/screenshots/today.webp" width="240" alt="Today screen with a growing forest, Start round and Just one set">
+  <img src="docs/screenshots/today.webp" width="240" alt="Today with one set of knee push-ups left, a growing forest and four exercise rows">
   &nbsp;
-  <img src="docs/screenshots/round.webp" width="240" alt="Round screen: push-ups with a stick-figure animation, 10 reps, a How did that feel? choice of Too hard, OK or Too easy, an Easier version: Knee push-ups link, and Skip and Done buttons">
+  <img src="docs/screenshots/round.webp" width="240" alt="Round screen showing 8 knee push-ups, effort choices and an easier version">
   &nbsp;
   <img src="docs/screenshots/history.webp" width="240" alt="History with activity and goal streaks, weekly progress and a five-week calendar">
 </p>
@@ -33,7 +33,7 @@ Välitreeni (Finnish for "in-between workout") is an Android app for doing bodyw
 **See your progress.** One set keeps your activity streak going. Meeting every daily goal keeps your goal streak going. History also shows active days this week and month, a five-week calendar and weekly charts for each move.
 
 <p align="center">
-  <img src="docs/screenshots/tutorial.webp" width="240" alt="Tutorial for pike push-ups: animated figure, how-to steps, mistakes to avoid, and easier and harder versions">
+  <img src="docs/screenshots/tutorial.webp" width="240" alt="Tutorial for knee push-ups: animated figure, how-to steps, mistakes to avoid, and easier and harder versions">
   &nbsp;
   <img src="docs/screenshots/today-dark.webp" width="240" alt="Today screen in dark mode">
 </p>
@@ -58,7 +58,7 @@ From then on the app updates itself. The first time it does, Android asks you to
 
 ### Make sure reminders arrive
 
-Some phones, OnePlus, Xiaomi and Samsung among them, stop apps in the background to save battery, and reminders then quietly stop coming. If the Today screen shows a yellow strip about background use, tap **Fix** and allow it. On a OnePlus, also open **Settings** in the app, tap the battery chip next to **Reminders**, then **Battery**, and choose **Unrestricted**.
+Some phones, OnePlus, Xiaomi and Samsung among them, stop apps in the background to save battery, and reminders then quietly stop coming. If the Today screen shows a yellow strip about background use, tap **Fix** and allow it. On a OnePlus, also open **Settings** in the app, open **Schedule** and tap the battery status, then **Battery**, and choose **Unrestricted**.
 
 If a reminder ever doesn't arrive, the Today screen tells you.
 

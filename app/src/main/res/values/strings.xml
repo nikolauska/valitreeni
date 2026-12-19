@@ -55,13 +55,9 @@
     <string name="move_bicycle_crunches">Bicycle crunches</string>
 
     <!-- Today -->
-    <string name="focus_title">Today\'s focus</string>
-    <string name="today_goals_label">goals</string>
     <string name="cd_goals_met">%1$d of %2$d goals met</string>
-    <string name="hero_next_up">Next up</string>
     <string name="hero_all_done">All goals met</string>
     <string name="hero_well_done">Well done</string>
-    <string name="hero_round">Round %d</string>
     <string name="empty_focus_title">Nothing in rotation</string>
     <string name="empty_focus_text">Every move is turned off, so there is nothing to focus on today.</string>
     <string name="empty_focus_button">Pick moves</string>
@@ -69,7 +65,6 @@
     <string name="cd_undo_set">%s: remove last set</string>
     <string name="cd_add_set">%2$s: add %1$s</string>
     <string name="cd_done">Done</string>
-    <string name="others_header">Other moves</string>
     <plurals name="streak_days">
         <item quantity="one">%d-day streak</item>
         <item quantity="other">%d-day streak</item>
@@ -77,7 +72,6 @@
     <string name="next_reminder">Next reminder %s</string>
     <string name="reminders_paused">Reminders are paused</string>
     <string name="no_reminders">No reminder times set</string>
-    <string name="start_round">Start round</string>
     <plurals name="round_moves">
         <item quantity="one">%d move</item>
         <item quantity="other">%d moves</item>
@@ -119,8 +113,6 @@
     <string name="round_skip">Skip</string>
     <string name="round_done">Done</string>
     <string name="round_done_next">Done · next: %s</string>
-    <string name="round_reps">reps</string>
-    <string name="round_reps_per_leg">reps per leg</string>
     <string name="round_effort_question">How did that feel?</string>
     <string name="round_effort_hard">Too hard</string>
     <string name="round_effort_ok">OK</string>
@@ -176,10 +168,8 @@
     <string name="settings_battery_chip_restricted">Battery restricted · Fix</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_system">Phone\'s language</string>
-    <string name="settings_moves">Moves</string>
     <string name="settings_move_summary">%1$s per set · goal %2$s</string>
     <string name="settings_move_off">Off</string>
-    <string name="settings_difficulty">Difficulty</string>
     <string name="settings_difficulty_hint">Moves get easier or harder overnight, based on your \"How did that feel?\" answers.</string>
     <string name="settings_avoid_floor">Avoid moves on the floor</string>
     <string name="settings_start_level">Starting level</string>
@@ -255,4 +245,12 @@
     <string name="settings_update_checking">Checking…</string>
     <string name="settings_update_current">You have the latest version.</string>
     <string name="settings_update_hint">Updates come from github.com/nikolauska/valitreeni. The app only asks which version is newest; nothing about your training leaves the phone.</string>
+    <string name="focus_title">Today\'s moves</string>
+    <string name="next_exercise">%1$s × %2$s</string>
+    <string name="last_set">One last set to finish today</string>
+    <string name="start_numbered_round">Start round %d</string>
+    <string name="schedule">Schedule</string>
+    <string name="manage_moves">Manage moves</string>
+    <string name="training">Training</string>
+    <string name="app_section">App</string>
 </resources>

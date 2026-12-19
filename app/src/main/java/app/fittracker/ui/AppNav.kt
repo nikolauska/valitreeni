@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
@@ -16,15 +16,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.fittracker.FitApp
-import app.fittracker.ui.start.StartLevelScreen
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -32,15 +28,18 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import app.fittracker.FitApp
 import app.fittracker.R
 import app.fittracker.ui.history.HistoryScreen
 import app.fittracker.ui.round.RoundScreen
 import app.fittracker.ui.settings.EditExerciseScreen
 import app.fittracker.ui.settings.NEW_EXERCISE_ID
 import app.fittracker.ui.settings.SettingsScreen
-import app.fittracker.ui.theme.brand
+import app.fittracker.ui.start.StartLevelScreen
 import app.fittracker.ui.today.TodayScreen
 import app.fittracker.ui.tutorial.TutorialScreen
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 
 object Routes {
     const val TODAY = "today"
@@ -109,17 +108,16 @@ fun AppNav(openRoundRequest: Int, onRoundRequestHandled: () -> Unit) {
         bottomBar = {
             // Detail screens (round, tutorial, edit) get the full height and their own back arrow.
             if (tabs.any { it.route == currentRoute }) {
-                NavigationBar {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     tabs.forEach { tab ->
                         NavigationBarItem(
                             selected = currentRoute == tab.route,
                             onClick = { openTab(tab.route) },
                             icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                             label = { Text(stringResource(tab.label)) },
-                            // The selected tab wears the brand accent, like the one main action on each screen.
                             colors = NavigationBarItemDefaults.colors(
-                                indicatorColor = MaterialTheme.brand.accent,
-                                selectedIconColor = MaterialTheme.brand.onAccent,
+                                indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
                             ),
                         )
                     }

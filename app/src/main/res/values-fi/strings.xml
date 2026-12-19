@@ -55,13 +55,9 @@
     <string name="move_bicycle_crunches">Pyöräilyvatsat</string>
 
     <!-- Today -->
-    <string name="focus_title">Päivän fokus</string>
-    <string name="today_goals_label">tavoitetta</string>
     <string name="cd_goals_met">%1$d/%2$d tavoitetta tehty</string>
-    <string name="hero_next_up">Seuraavaksi</string>
     <string name="hero_all_done">Kaikki tavoitteet tehty</string>
     <string name="hero_well_done">Hienoa</string>
-    <string name="hero_round">Kierros %d</string>
     <string name="empty_focus_title">Ei liikkeitä kierrossa</string>
     <string name="empty_focus_text">Kaikki liikkeet ovat pois päältä, joten tälle päivälle ei ole fokusta.</string>
     <string name="empty_focus_button">Valitse liikkeet</string>
@@ -69,7 +65,6 @@
     <string name="cd_undo_set">%s: poista viimeinen sarja</string>
     <string name="cd_add_set">%2$s: lisää %1$s</string>
     <string name="cd_done">Tehty</string>
-    <string name="others_header">Muut liikkeet</string>
     <plurals name="streak_days">
         <item quantity="one">%d päivän putki</item>
         <item quantity="other">%d päivän putki</item>
@@ -77,7 +72,6 @@
     <string name="next_reminder">Seuraava muistutus klo %s</string>
     <string name="reminders_paused">Muistutukset ovat tauolla</string>
     <string name="no_reminders">Muistutusaikoja ei ole asetettu</string>
-    <string name="start_round">Aloita kierros</string>
     <plurals name="round_moves">
         <item quantity="one">%d liike</item>
         <item quantity="other">%d liikettä</item>
@@ -119,8 +113,6 @@
     <string name="round_skip">Ohita</string>
     <string name="round_done">Tehty</string>
     <string name="round_done_next">Tehty · seuraavaksi %s</string>
-    <string name="round_reps">toistoa</string>
-    <string name="round_reps_per_leg">toistoa / jalka</string>
     <string name="round_effort_question">Miltä tuntui?</string>
     <string name="round_effort_hard">Liian raskas</string>
     <string name="round_effort_ok">Sopiva</string>
@@ -176,10 +168,8 @@
     <string name="settings_battery_chip_restricted">Akku rajoitettu · Korjaa</string>
     <string name="settings_language">Kieli</string>
     <string name="settings_language_system">Puhelimen kieli</string>
-    <string name="settings_moves">Liikkeet</string>
     <string name="settings_move_summary">%1$s / sarja · tavoite %2$s</string>
     <string name="settings_move_off">Pois päältä</string>
-    <string name="settings_difficulty">Vaikeustaso</string>
     <string name="settings_difficulty_hint">Liikkeet kevenevät tai raskautuvat yön aikana ”Miltä tuntui?” -vastaustesi perusteella.</string>
     <string name="settings_avoid_floor">Vältä lattialla tehtäviä liikkeitä</string>
     <string name="settings_start_level">Lähtötaso</string>
@@ -255,4 +245,12 @@
     <string name="settings_update_checking">Tarkistetaan…</string>
     <string name="settings_update_current">Sinulla on uusin versio.</string>
     <string name="settings_update_hint">Päivitykset tulevat osoitteesta github.com/nikolauska/valitreeni. Sovellus kysyy vain uusimman version; treenitietosi eivät lähde puhelimesta.</string>
+    <string name="focus_title">Päivän liikkeet</string>
+    <string name="next_exercise">%1$s × %2$s</string>
+    <string name="last_set">Vielä yksi sarja tänään</string>
+    <string name="start_numbered_round">Aloita kierros %d</string>
+    <string name="schedule">Aikataulu</string>
+    <string name="manage_moves">Muokkaa liikkeitä</string>
+    <string name="training">Harjoittelu</string>
+    <string name="app_section">Sovellus</string>
 </resources>

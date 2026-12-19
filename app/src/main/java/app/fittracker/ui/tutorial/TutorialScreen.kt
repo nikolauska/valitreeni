@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -33,7 +31,6 @@ import app.fittracker.FitApp
 import app.fittracker.R
 import app.fittracker.data.Exercise
 import app.fittracker.ui.BackButton
-import app.fittracker.ui.FitCard
 import app.fittracker.ui.exerciseName
 import app.fittracker.ui.figure.MoveFigure
 import app.fittracker.ui.figure.Poses
@@ -56,15 +53,13 @@ fun TutorialScreen(exerciseId: Long, onBack: () -> Unit) {
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            FitCard(Modifier.fillMaxWidth()) {
-                MoveFigure(
-                    Poses.forKey(e.builtIn?.key),
-                    contentDescription = exerciseName(e),
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    color = MaterialTheme.brand.figure,
-                    accent = MaterialTheme.brand.accent,
-                )
-            }
+            MoveFigure(
+                Poses.forKey(e.builtIn?.key),
+                contentDescription = exerciseName(e),
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                color = MaterialTheme.brand.figure,
+                accent = MaterialTheme.brand.accent,
+            )
             Text(stringResource(R.string.tutorial_one_set, setAmount(e)), style = MaterialTheme.typography.titleMedium)
             val tutorial = e.builtIn?.tutorial
             if (tutorial == null) {
@@ -100,10 +95,8 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 
 @Composable
 private fun Variation(label: String, text: String) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp)) {
-            Text(label, style = MaterialTheme.typography.labelLarge)
-            Text(text, style = MaterialTheme.typography.bodyMedium)
-        }
+    Column(Modifier.fillMaxWidth()) {
+        Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }

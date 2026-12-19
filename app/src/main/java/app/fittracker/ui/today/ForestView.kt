@@ -17,7 +17,7 @@ import app.fittracker.domain.Forest
 import app.fittracker.ui.theme.brand
 
 @Composable
-fun ForestView(sets: Int) {
+fun ForestView(sets: Int, showCaption: Boolean = true) {
     val forest = Forest.fromSets(sets)
     val brand = MaterialTheme.brand
     Canvas(Modifier.fillMaxWidth().height(64.dp)) {
@@ -56,6 +56,12 @@ fun ForestView(sets: Int) {
         }
         pine(w * .92f, h * .94f, h * (.24f + forest.growth * .21f), brand.accent)
     }
+    if (showCaption) ForestCaption(sets)
+}
+
+@Composable
+fun ForestCaption(sets: Int) {
+    val forest = Forest.fromSets(sets)
     Text(stringResource(R.string.forest, forest.trees, forest.growth, Forest.SETS_PER_TREE),
         style = MaterialTheme.typography.labelLarge)
 }

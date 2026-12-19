@@ -23,12 +23,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -62,7 +61,6 @@ import app.fittracker.data.HistoryData
 import app.fittracker.domain.DayStatus
 import app.fittracker.domain.Goals
 import app.fittracker.domain.Streak
-import app.fittracker.ui.FitCard
 import app.fittracker.ui.currentLocale
 import app.fittracker.ui.exerciseName
 import app.fittracker.ui.theme.brand
@@ -119,7 +117,7 @@ fun HistoryScreen() {
                     modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp),
                 )
             }
-            item { StreakCard(s) }
+            item { StreakSummary(s) }
             item { GoalGrid(s) }
             item { WeekChart(s) }
         }
@@ -127,29 +125,26 @@ fun HistoryScreen() {
 }
 
 @Composable
-private fun StreakCard(s: HistoryUiState) {
+private fun StreakSummary(s: HistoryUiState) {
     val start = s.today.with(TemporalAdjusters.previousOrSame(WeekFields.of(currentLocale()).firstDayOfWeek))
     val week = s.data.days.filterKeys { it >= start }.values
     val month = s.data.days.count { (date, day) -> date >= s.today.withDayOfMonth(1) && day.anythingLogged }
-    val brand = MaterialTheme.brand
-    Surface(color = brand.hero, contentColor = brand.onHero, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row {
-                StreakNumber(stringResource(R.string.activity_streak), Streak.activity(s.data.days, s.today), Modifier.weight(1f))
-                StreakNumber(stringResource(R.string.history_streak_label), s.streak, Modifier.weight(1f))
-            }
-            Text(stringResource(R.string.week_activity, week.count { it.anythingLogged },
-                week.count { Streak.status(it) == DayStatus.ALL_GOALS }), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.month_activity, month, s.best), style = MaterialTheme.typography.bodyMedium)
+    Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(R.string.week_activity, week.count { it.anythingLogged },
+            week.count { Streak.status(it) == DayStatus.ALL_GOALS }), style = MaterialTheme.typography.titleMedium)
+        Row {
+            StreakNumber(stringResource(R.string.activity_streak), Streak.activity(s.data.days, s.today), Modifier.weight(1f))
+            StreakNumber(stringResource(R.string.history_streak_label), s.streak, Modifier.weight(1f))
         }
+        Text(stringResource(R.string.month_activity, month, s.best), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun StreakNumber(label: String, days: Int, modifier: Modifier) {
-    val brand = MaterialTheme.brand
     Column(modifier) {
-        Text(label.uppercase(currentLocale()), style = MaterialTheme.typography.labelMedium, color = brand.onHero.copy(alpha = 0.7f))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(verticalAlignment = Alignment.Bottom) {
             Text(days.toString(), style = MaterialTheme.typography.displaySmall)
             Spacer(Modifier.width(6.dp))
@@ -177,59 +172,57 @@ private fun GoalGrid(s: HistoryUiState) {
     val some = full.copy(alpha = 0.3f).compositeOver(brand.track)
     val dayFormat = shortDate(locale)
 
-    FitCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            NavRow(
-                title = stringResource(R.string.history_goal_days),
-                label = dayFormat.format(start) + " – " + dayFormat.format(minOf(start.plusDays(GRID_WEEKS * 7 - 1), s.today)),
-                onPrev = if (canGoBack) ({ page++ }) else null,
-                onNext = if (page > 0) ({ page-- }) else null,
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                (0L until 7L).forEach {
-                    Text(
-                        firstDay.plus(it).getDisplayName(TextStyle.NARROW, locale),
-                        Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+    Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        NavRow(
+            title = stringResource(R.string.history_goal_days),
+            label = dayFormat.format(start) + " – " + dayFormat.format(minOf(start.plusDays(GRID_WEEKS * 7 - 1), s.today)),
+            onPrev = if (canGoBack) ({ page++ }) else null,
+            onNext = if (page > 0) ({ page-- }) else null,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            (0L until 7L).forEach {
+                Text(
+                    firstDay.plus(it).getDisplayName(TextStyle.NARROW, locale),
+                    Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            days.chunked(7).forEach { week ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    week.forEach { date ->
-                        val status = Streak.status(s.data.days[date])
-                        val future = date > s.today
-                        val bg = when {
-                            future -> Color.Transparent
-                            status == DayStatus.ALL_GOALS -> full
-                            status == DayStatus.SOME -> some
-                            else -> brand.track
-                        }
-                        val shape = RoundedCornerShape(8.dp)
-                        Box(
-                            Modifier.weight(1f).aspectRatio(1f).clip(shape).background(bg)
-                                .then(if (date == s.today) Modifier.border(2.dp, brand.accent, shape) else Modifier),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (!future) {
-                                Text(
-                                    date.dayOfMonth.toString(),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (status == DayStatus.ALL_GOALS) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                )
-                            }
+        }
+        days.chunked(7).forEach { week ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                week.forEach { date ->
+                    val status = Streak.status(s.data.days[date])
+                    val future = date > s.today
+                    val bg = when {
+                        future -> Color.Transparent
+                        status == DayStatus.ALL_GOALS -> full
+                        status == DayStatus.SOME -> some
+                        else -> Color.Transparent
+                    }
+                    val shape = RoundedCornerShape(50)
+                    Box(
+                        Modifier.weight(1f).aspectRatio(1f).clip(shape).background(bg)
+                            .then(if (date == s.today) Modifier.border(2.dp, brand.accent, shape) else Modifier),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (!future) {
+                            Text(
+                                date.dayOfMonth.toString(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (status == DayStatus.ALL_GOALS) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
                         }
                     }
                 }
             }
-            Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                LegendItem(full, stringResource(R.string.history_legend_all))
-                LegendItem(some, stringResource(R.string.history_legend_some))
-                LegendItem(brand.track, stringResource(R.string.history_legend_none))
-            }
+        }
+        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            LegendItem(full, stringResource(R.string.history_legend_all))
+            LegendItem(some, stringResource(R.string.history_legend_some))
+            LegendItem(MaterialTheme.colorScheme.outlineVariant, stringResource(R.string.history_legend_none))
         }
     }
 }
@@ -260,52 +253,50 @@ private fun WeekChart(s: HistoryUiState) {
     val locale = currentLocale()
     val dayFormat = shortDate(locale)
 
-    FitCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            NavRow(
-                title = exerciseName(exercise),
-                label = dayFormat.format(days.first()) + " – " + dayFormat.format(days.last()),
-                onPrev = if (weekEnd.minusWeeks(1) > s.today.minusDays(HISTORY_DAYS)) ({ weeksBack++ }) else null,
-                onNext = if (weeksBack > 0) ({ weeksBack-- }) else null,
-            )
-            // One swipeable row: with 13+ moves, wrapping chips would push the chart off screen.
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                shown.forEach { e ->
-                    FilterChip(
-                        selected = e.id == exercise.id,
-                        onClick = { selectedId = e.id },
-                        label = { Text(exerciseName(e)) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primary,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
-                    )
-                }
-            }
-            val summary = days.zip(values).joinToString { (d, v) -> "${d.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)} $v" }
-            BarChart(values, goals, highlightLast = weeksBack == 0, modifier = Modifier.semantics { contentDescription = summary })
-            Row(Modifier.fillMaxWidth()) {
-                days.forEach {
-                    Text(
-                        it.dayOfWeek.getDisplayName(TextStyle.NARROW, locale),
-                        Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(totalAmount(exercise.unit, values.sum()), style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    stringResource(R.string.history_week_total) +
-                        (goals.last().takeIf { it > 0 }?.let { " · " + stringResource(R.string.history_goal_per_day, totalAmount(exercise.unit, it)) } ?: ""),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 2.dp),
+    Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        NavRow(
+            title = exerciseName(exercise),
+            label = dayFormat.format(days.first()) + " – " + dayFormat.format(days.last()),
+            onPrev = if (weekEnd.minusWeeks(1) > s.today.minusDays(HISTORY_DAYS)) ({ weeksBack++ }) else null,
+            onNext = if (weeksBack > 0) ({ weeksBack-- }) else null,
+        )
+        // One swipeable row: with 13+ moves, wrapping chips would push the chart off screen.
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            shown.forEach { e ->
+                FilterChip(
+                    selected = e.id == exercise.id,
+                    onClick = { selectedId = e.id },
+                    label = { Text(exerciseName(e)) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
                 )
             }
+        }
+        val summary = days.zip(values).joinToString { (d, v) -> "${d.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)} $v" }
+        BarChart(values, goals, highlightLast = weeksBack == 0, modifier = Modifier.semantics { contentDescription = summary })
+        Row(Modifier.fillMaxWidth()) {
+            days.forEach {
+                Text(
+                    it.dayOfWeek.getDisplayName(TextStyle.NARROW, locale),
+                    Modifier.weight(1f),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(totalAmount(exercise.unit, values.sum()), style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.width(6.dp))
+            Text(
+                stringResource(R.string.history_week_total) +
+                    (goals.last().takeIf { it > 0 }?.let { " · " + stringResource(R.string.history_goal_per_day, totalAmount(exercise.unit, it)) } ?: ""),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 2.dp),
+            )
         }
     }
 }

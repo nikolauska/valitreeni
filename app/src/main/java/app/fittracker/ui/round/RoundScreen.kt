@@ -30,28 +30,26 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -84,8 +82,6 @@ import app.fittracker.R
 import app.fittracker.domain.Effort
 import app.fittracker.domain.MoveUnit
 import app.fittracker.ui.BackButton
-import app.fittracker.ui.FitCard
-import app.fittracker.ui.currentLocale
 import app.fittracker.ui.exerciseName
 import app.fittracker.ui.figure.MoveFigure
 import app.fittracker.ui.figure.Poses
@@ -166,53 +162,46 @@ private fun Guided(
         ) {
             Column(Modifier.padding(horizontal = 4.dp)) {
                 Text(
-                    if (oneSet) stringResource(R.string.single_set) else stringResource(R.string.notif_round_summary, plan.roundNumber, plan.totalRounds).uppercase(currentLocale()) +
+                    if (oneSet) stringResource(R.string.single_set) else stringResource(R.string.notif_round_summary, plan.roundNumber, plan.totalRounds) +
                         "  ·  ${index + 1} / ${plan.sets.size}",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(exerciseName(e), style = MaterialTheme.typography.displaySmall)
+                Text(
+                    if (timer != null) exerciseName(e)
+                    else stringResource(R.string.next_exercise, setAmount(e, set.amount), exerciseName(e)),
+                    style = MaterialTheme.typography.headlineLarge,
+                )
             }
-            FitCard(Modifier.fillMaxWidth().weight(1f)) {
-                Column(
-                    Modifier.fillMaxSize().padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            Column(
+                Modifier.fillMaxWidth().weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+            ) {
+                // The tile owns the width and the figure inside may shrink. With fillMaxWidth on the
+                // figure itself, its aspect ratio couldn't be met when the timer took the height, so
+                // the canvas was measured too tall and drew over the timer.
+                val tileShape = RoundedCornerShape(16.dp)
+                val holdFill = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                // The countdown ticks once a second; easing between ticks keeps the fill from stepping.
+                val holdProgress by animateFloatAsState(timer?.progress ?: 0f, tween(1_000, easing = LinearEasing), label = "hold")
+                Box(
+                    Modifier.fillMaxWidth().weight(1f, fill = false)
+                        .clip(tileShape)
+                        // Hold progress fills the figure's tile, so the timer below needs no ring of its own.
+                        .drawBehind { if (holdProgress > 0f) drawRect(holdFill, size = Size(size.width * holdProgress, size.height)) }
+                        .padding(12.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    // The tile owns the width and the figure inside may shrink. With fillMaxWidth on the
-                    // figure itself, its aspect ratio couldn't be met when the timer took the height, so
-                    // the canvas was measured too tall and drew over the timer.
-                    val tileShape = RoundedCornerShape(16.dp)
-                    val holdFill = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                    // The countdown ticks once a second; easing between ticks keeps the fill from stepping.
-                    val holdProgress by animateFloatAsState(timer?.progress ?: 0f, tween(1_000, easing = LinearEasing), label = "hold")
-                    Box(
-                        Modifier.fillMaxWidth().weight(1f, fill = false)
-                            .clip(tileShape).background(brand.track)
-                            // Hold progress fills the figure's tile, so the timer below needs no ring of its own.
-                            .drawBehind { if (holdProgress > 0f) drawRect(holdFill, size = Size(size.width * holdProgress, size.height)) }
-                            .padding(12.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        MoveFigure(
-                            Poses.forKey(e.builtIn?.key),
-                            contentDescription = exerciseName(e),
-                            color = brand.figure,
-                            accent = brand.accent,
-                        )
-                    }
-                    if (timer != null) {
-                        HoldCountdown(timer)
-                    } else {
-                        Text(set.amount.toString(), style = MaterialTheme.typography.displayLarge)
-                        Text(
-                            if (e.builtIn?.perSide == true) stringResource(R.string.round_reps_per_leg) else stringResource(R.string.round_reps),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Tip(set, onOpenTutorial)
+                    MoveFigure(
+                        Poses.forKey(e.builtIn?.key),
+                        contentDescription = exerciseName(e),
+                        color = brand.figure,
+                        accent = brand.accent,
+                    )
                 }
+                if (timer != null) HoldCountdown(timer)
+                Tip(set, onOpenTutorial)
             }
             EffortPicker(effort) { effort = it }
             set.easier?.let { easier ->
@@ -221,11 +210,11 @@ private fun Guided(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onSkip, modifier = Modifier.height(56.dp)) { Text(stringResource(R.string.round_skip)) }
+                TextButton(onClick = onSkip, modifier = Modifier.height(56.dp)) { Text(stringResource(R.string.round_skip)) }
                 Button(
                     onClick = { onDone(effort) },
                     modifier = Modifier.weight(1f).height(56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = brand.accent, contentColor = brand.onAccent),
+                    shape = RoundedCornerShape(14.dp),
                 ) {
                     Text(
                         if (next != null) stringResource(R.string.round_done_next, next) else stringResource(R.string.round_done),
@@ -463,25 +452,23 @@ private fun Checklist(plan: RoundPlan, remaining: List<PlannedSet>, saving: Bool
             }
             items(remaining, key = { it.exercise.id }) { set ->
                 val checked = skipped[set.exercise.id] != true
-                FitCard(Modifier.fillMaxWidth()) {
-                    Row(
-                        Modifier.toggleable(checked, role = Role.Checkbox) { skipped[set.exercise.id] = !it }.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        MoveFigure(
-                            Poses.forKey(set.exercise.builtIn?.key),
-                            contentDescription = null,
-                            animate = false,
-                            modifier = Modifier.width(72.dp),
-                            color = MaterialTheme.brand.figure,
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(exerciseName(set.exercise), style = MaterialTheme.typography.titleMedium)
-                            Text(setAmount(set.exercise, set.amount), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
-                        }
-                        Checkbox(checked = checked, onCheckedChange = null)
+                Row(
+                    Modifier.toggleable(checked, role = Role.Checkbox) { skipped[set.exercise.id] = !it }.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MoveFigure(
+                        Poses.forKey(set.exercise.builtIn?.key),
+                        contentDescription = null,
+                        animate = false,
+                        modifier = Modifier.width(72.dp),
+                        color = MaterialTheme.brand.figure,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(exerciseName(set.exercise), style = MaterialTheme.typography.titleMedium)
+                        Text(setAmount(set.exercise, set.amount), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
                     }
+                    Checkbox(checked = checked, onCheckedChange = null)
                 }
             }
             item {
