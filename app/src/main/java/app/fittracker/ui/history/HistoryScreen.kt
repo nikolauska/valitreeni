@@ -1,9 +1,11 @@
 package app.fittracker.ui.history
 
 import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +34,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -60,7 +65,9 @@ import app.fittracker.R
 import app.fittracker.data.HistoryData
 import app.fittracker.domain.DayStatus
 import app.fittracker.domain.Goals
+import app.fittracker.domain.HistoryWeek
 import app.fittracker.domain.Streak
+import app.fittracker.ui.BackButton
 import app.fittracker.ui.currentLocale
 import app.fittracker.ui.exerciseName
 import app.fittracker.ui.theme.brand
@@ -103,35 +110,94 @@ fun HistoryScreen() {
     val vm: HistoryViewModel = viewModel { HistoryViewModel(app) }
     val state by vm.state.collectAsStateWithLifecycle()
 
+    var detail by rememberSaveable { mutableStateOf<HistoryDetail?>(null) }
+    var weeksBack by rememberSaveable { mutableIntStateOf(0) }
+    BackHandler(detail != null) { detail = null }
+
     Scaffold { padding ->
         val s = state ?: return@Scaffold
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item {
-                Text(
-                    stringResource(R.string.history_title),
-                    style = MaterialTheme.typography.headlineLarge,
-                    modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp),
-                )
+        val page = detail
+        key(page) {
+            LazyColumn(
+                Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+            ) {
+                item {
+                    if (page != null) BackButton { detail = null }
+                    Text(
+                        stringResource(page?.title ?: R.string.history_title),
+                        style = MaterialTheme.typography.headlineLarge,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 12.dp),
+                    )
+                }
+                when (page) {
+                    null -> {
+                        item { WeekOverview(s, weeksBack) { weeksBack = it } }
+                        HistoryDetail.entries.forEach { destination ->
+                            item { DetailLink(destination) { detail = destination } }
+                        }
+                    }
+                    HistoryDetail.Calendar -> item { GoalGrid(s) }
+                    HistoryDetail.Streaks -> item { StreakSummary(s) }
+                    HistoryDetail.Moves -> item { WeekChart(s) }
+                }
             }
-            item { StreakSummary(s) }
-            item { GoalGrid(s) }
-            item { WeekChart(s) }
         }
+    }
+}
+
+private enum class HistoryDetail(val title: Int, val hint: Int) {
+    Calendar(R.string.history_calendar, R.string.history_calendar_hint),
+    Streaks(R.string.history_streaks, R.string.history_streaks_hint),
+    Moves(R.string.history_moves, R.string.history_moves_hint),
+}
+
+@Composable
+private fun DetailLink(destination: HistoryDetail, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(destination.title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(destination.hint), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(painterResource(R.drawable.ic_chevron_right), null)
+    }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+}
+
+@Composable
+private fun WeekOverview(s: HistoryUiState, weeksBack: Int, onWeek: (Int) -> Unit) {
+    val locale = currentLocale()
+    val week = HistoryWeek(s.today.minusWeeks(weeksBack.toLong()), WeekFields.of(locale).firstDayOfWeek, s.data.days)
+    val format = shortDate(locale)
+    val canGoBack = week.dates.first().minusWeeks(1) >= s.today.minusDays(HISTORY_DAYS)
+    Column(Modifier.padding(horizontal = 4.dp)) {
+        NavRow(
+            title = null,
+            label = format.format(week.dates.first()) + " – " + format.format(week.dates.last()),
+            onPrev = if (canGoBack) ({ onWeek(weeksBack + 1) }) else null,
+            onNext = if (weeksBack > 0) ({ onWeek(weeksBack - 1) }) else null,
+        )
+        val activeLabel = if (weeksBack == 0) R.plurals.history_active_now else R.plurals.history_active_then
+        Text(pluralStringResource(activeLabel, week.active, week.active), style = MaterialTheme.typography.headlineSmall)
+        Text(
+            if (week.completed == 0) stringResource(R.string.history_no_goals)
+            else pluralStringResource(R.plurals.history_completed, week.completed, week.completed),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(24.dp))
+        CalendarDays(s, week.dates)
+        Spacer(Modifier.height(20.dp))
     }
 }
 
 @Composable
 private fun StreakSummary(s: HistoryUiState) {
-    val start = s.today.with(TemporalAdjusters.previousOrSame(WeekFields.of(currentLocale()).firstDayOfWeek))
-    val week = s.data.days.filterKeys { it >= start }.values
     val month = s.data.days.count { (date, day) -> date >= s.today.withDayOfMonth(1) && day.anythingLogged }
     Column(Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(R.string.week_activity, week.count { it.anythingLogged },
-            week.count { Streak.status(it) == DayStatus.ALL_GOALS }), style = MaterialTheme.typography.titleMedium)
         Row {
             StreakNumber(stringResource(R.string.activity_streak), Streak.activity(s.data.days, s.today), Modifier.weight(1f))
             StreakNumber(stringResource(R.string.history_streak_label), s.streak, Modifier.weight(1f))
@@ -179,6 +245,23 @@ private fun GoalGrid(s: HistoryUiState) {
             onPrev = if (canGoBack) ({ page++ }) else null,
             onNext = if (page > 0) ({ page-- }) else null,
         )
+        CalendarDays(s, days)
+        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            LegendItem(full, stringResource(R.string.history_legend_all))
+            LegendItem(some, stringResource(R.string.history_legend_some))
+            LegendItem(MaterialTheme.colorScheme.outlineVariant, stringResource(R.string.history_legend_none))
+        }
+    }
+}
+
+@Composable
+private fun CalendarDays(s: HistoryUiState, days: List<LocalDate>) {
+    val locale = currentLocale()
+    val firstDay = days.first().dayOfWeek
+    val brand = MaterialTheme.brand
+    val full = MaterialTheme.colorScheme.primary
+    val some = full.copy(alpha = 0.3f).compositeOver(brand.track)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             (0L until 7L).forEach {
                 Text(
@@ -207,22 +290,21 @@ private fun GoalGrid(s: HistoryUiState) {
                             .then(if (date == s.today) Modifier.border(2.dp, brand.accent, shape) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (!future) {
+                        if (!future || days.size == 7) {
                             Text(
                                 date.dayOfMonth.toString(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (status == DayStatus.ALL_GOALS) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = if (days.size == 7) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelSmall,
+                                color = when {
+                                    future -> MaterialTheme.colorScheme.outline
+                                    status == DayStatus.ALL_GOALS -> MaterialTheme.colorScheme.onPrimary
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                },
                                 maxLines = 1,
                             )
                         }
                     }
                 }
             }
-        }
-        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            LegendItem(full, stringResource(R.string.history_legend_all))
-            LegendItem(some, stringResource(R.string.history_legend_some))
-            LegendItem(MaterialTheme.colorScheme.outlineVariant, stringResource(R.string.history_legend_none))
         }
     }
 }
@@ -331,10 +413,10 @@ private fun BarChart(values: List<Int>, goals: List<Int>, highlightLast: Boolean
 
 /** Title on the left, the shown date range with paging arrows on the right. */
 @Composable
-private fun NavRow(title: String, label: String, onPrev: (() -> Unit)?, onNext: (() -> Unit)?) {
+private fun NavRow(title: String?, label: String, onPrev: (() -> Unit)?, onNext: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            if (title != null) Text(title, style = MaterialTheme.typography.titleMedium)
             Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         IconButton(onClick = { onPrev?.invoke() }, enabled = onPrev != null) {

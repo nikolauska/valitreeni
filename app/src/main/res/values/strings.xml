@@ -215,7 +215,25 @@
     <string name="continue_round">Continue round</string>
     <string name="forest">Trees: %1$d  ·  Next tree: %2$d/%3$d sets</string>
     <string name="activity_streak">Activity streak</string>
-    <string name="week_activity">This week · Active days: %1$d · Goal days: %2$d</string>
+    <string name="history_calendar">Calendar</string>
+    <string name="history_calendar_hint">See five weeks of activity</string>
+    <string name="history_streaks">Streaks</string>
+    <string name="history_streaks_hint">Current streaks and your best goal streak</string>
+    <string name="history_moves">Progress by move</string>
+    <string name="history_moves_hint">See reps and hold times</string>
+    <string name="history_no_goals">No days with all goals met</string>
+    <plurals name="history_active_now">
+        <item quantity="one">%d active day this week</item>
+        <item quantity="other">%d active days this week</item>
+    </plurals>
+    <plurals name="history_active_then">
+        <item quantity="one">%d active day</item>
+        <item quantity="other">%d active days</item>
+    </plurals>
+    <plurals name="history_completed">
+        <item quantity="one">You met every goal on %d day.</item>
+        <item quantity="other">You met every goal on %d days.</item>
+    </plurals>
     <string name="month_activity">Active days this month: %1$d\nBest goal streak in history: %2$d</string>
     <plurals name="history_days_unit">
         <item quantity="one">day</item>

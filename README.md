@@ -9,7 +9,7 @@ Välitreeni (Finnish for "in-between workout") is an Android app for doing bodyw
   &nbsp;
   <img src="docs/screenshots/round.webp" width="240" alt="Round screen showing 8 knee push-ups, effort choices and an easier version">
   &nbsp;
-  <img src="docs/screenshots/history.webp" width="240" alt="History with activity and goal streaks, weekly progress and a five-week calendar">
+  <img src="docs/screenshots/history.webp" width="240" alt="Weekly activity with links to the calendar, streaks and progress by move">
 </p>
 
 ## How it works
@@ -30,7 +30,7 @@ Välitreeni (Finnish for "in-between workout") is an Android app for doing bodyw
 
 **Grow your forest.** Tap **Just one set** to finish after a single exercise or keep going. Every three sets grow a tree, including sets logged from reminders. Days off leave your forest intact.
 
-**See your progress.** One set keeps your activity streak going. Meeting every daily goal keeps your goal streak going. History also shows active days this week and month, a five-week calendar and weekly charts for each move.
+**See your progress.** One set keeps your activity streak going. Meeting every daily goal keeps your goal streak going. History opens with a week at a glance. Use the arrows to browse weeks, or open Calendar, Streaks or Progress by move for more detail.
 
 <p align="center">
   <img src="docs/screenshots/tutorial.webp" width="240" alt="Tutorial for knee push-ups: animated figure, how-to steps, mistakes to avoid, and easier and harder versions">

@@ -215,7 +215,25 @@
     <string name="continue_round">Jatka kierrosta</string>
     <string name="forest">Puita: %1$d  ·  Seuraava puu: %2$d/%3$d sarjaa</string>
     <string name="activity_streak">Aktiivisuusputki</string>
-    <string name="week_activity">Tällä viikolla · Aktiivipäivät: %1$d · Tavoitepäivät: %2$d</string>
+    <string name="history_calendar">Kalenteri</string>
+    <string name="history_calendar_hint">Katso viiden viikon aktiivisuus</string>
+    <string name="history_streaks">Putket</string>
+    <string name="history_streaks_hint">Nykyiset putket ja pisin tavoiteputki</string>
+    <string name="history_moves">Liikekohtainen edistyminen</string>
+    <string name="history_moves_hint">Katso toistot ja pitoajat</string>
+    <string name="history_no_goals">Ei päiviä, jolloin kaikki tavoitteet täyttyivät</string>
+    <plurals name="history_active_now">
+        <item quantity="one">%d aktiivinen päivä tällä viikolla</item>
+        <item quantity="other">%d aktiivista päivää tällä viikolla</item>
+    </plurals>
+    <plurals name="history_active_then">
+        <item quantity="one">%d aktiivinen päivä</item>
+        <item quantity="other">%d aktiivista päivää</item>
+    </plurals>
+    <plurals name="history_completed">
+        <item quantity="one">Saavutit kaikki tavoitteet %d päivänä.</item>
+        <item quantity="other">Saavutit kaikki tavoitteet %d päivänä.</item>
+    </plurals>
     <string name="month_activity">Aktiivisia päiviä tässä kuussa: %1$d\nPisin tavoiteputki historiassa: %2$d</string>
     <plurals name="history_days_unit">
         <item quantity="one">päivä</item>
