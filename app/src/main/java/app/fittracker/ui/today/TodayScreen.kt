@@ -13,8 +13,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,8 +24,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -41,12 +41,14 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -88,37 +90,58 @@ fun TodayScreen(
         val s = state ?: return@Scaffold
         val open = s.day.focus.filter { !it.goalMet }
         val finished = s.day.focus.filter { it.goalMet }
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(bottom = 24.dp),
-        ) {
-            if (s.day.focus.isEmpty()) {
-                item { EmptyFocus(onOpenSettings) }
-            } else {
-                item { TodayHeader(s, onStartRound, onSingle) }
-            }
-            item { Box(Modifier.padding(horizontal = 20.dp)) { Nudges(s, onDismissMissed = vm::dismissMissedReminder) } }
-            if (s.day.focus.isNotEmpty()) item {
-                Row(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.focus_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.cd_goals_met, finished.size, s.day.focus.size),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
+            val viewport = constraints.maxHeight
+            Layout(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState(), overscrollEffect = null),
+                content = {
+                    Column {
+                        if (s.day.focus.isEmpty()) EmptyFocus(onOpenSettings)
+                        else TodayHeader(s, onStartRound, onSingle)
+                        Box(Modifier.padding(horizontal = 20.dp)) {
+                            Nudges(s, onDismissMissed = vm::dismissMissedReminder)
+                        }
+                        if (s.day.focus.isNotEmpty()) {
+                            Row(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.focus_title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(R.string.cd_goals_met, finished.size, s.day.focus.size),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    Column(Modifier.verticalScroll(rememberScrollState(), overscrollEffect = null)) {
+                        (open + finished).forEach { p ->
+                            key(p.exercise.id) {
+                                val id = p.exercise.id
+                                MoveRow(
+                                    progress = p,
+                                    isNew = !p.goalMet && id in s.newMoves,
+                                    expanded = expanded == id,
+                                    onToggle = { expanded = if (expanded == id) null else id },
+                                    onAdd = { vm.addSet(id, p.exercise.amountPerSet) },
+                                    onUndo = { vm.undo(id, s.day.date) },
+                                    onSwap = if (p.goalMet) null else ({ vm.swap(id, s.day.date) }),
+                                    onOpen = { onOpenTutorial(id) },
+                                )
+                            }
+                        }
+                    }
+                    Reminder(s)
+                },
+            ) { (header, moves, reminder), bounds ->
+                val top = header.measure(bounds)
+                val bottom = reminder.measure(bounds)
+                val space = viewport - top.height - bottom.height
+                // With large text or a short landscape window, let the whole page scroll
+                // instead of trapping the controls in a strip smaller than an expanded move.
+                val listHeight = if (space >= 168.dp.roundToPx()) space else viewport
+                val list = moves.measure(bounds.copy(maxHeight = listHeight))
+                layout(bounds.maxWidth, top.height + list.height + bottom.height) {
+                    top.placeRelative(0, 0)
+                    list.placeRelative(0, top.height)
+                    bottom.placeRelative(0, top.height + list.height)
                 }
             }
-            items(open + finished, key = { it.exercise.id }) { p ->
-                val id = p.exercise.id
-                MoveRow(
-                    progress = p,
-                    isNew = !p.goalMet && id in s.newMoves,
-                    expanded = expanded == id,
-                    onToggle = { expanded = if (expanded == id) null else id },
-                    onAdd = { vm.addSet(id, p.exercise.amountPerSet) },
-                    onUndo = { vm.undo(id, s.day.date) },
-                    onSwap = if (p.goalMet) null else ({ vm.swap(id, s.day.date) }),
-                    onOpen = { onOpenTutorial(id) },
-                )
-            }
-            item { Reminder(s) }
         }
     }
 }
@@ -293,7 +316,12 @@ private fun Reminder(state: TodayUiState) {
         state.nextReminderAt != null -> stringResource(R.string.next_reminder, formatTime(state.nextReminderAt, locale))
         else -> stringResource(R.string.no_reminders)
     }
-    Text(reminder, Modifier.padding(20.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        reminder,
+        Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
