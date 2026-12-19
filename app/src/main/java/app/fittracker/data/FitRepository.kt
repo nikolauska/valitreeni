@@ -161,6 +161,8 @@ class FitRepository(
         observeMoves(today()).first().ladders.firstOrNull { l -> l.rungs.any { it.first.id == exerciseId } }
 
     /** Whether the first-run level question still makes sense: nobody has trained on this phone yet. */
+    fun observeSetCount(): Flow<Int> = dao.observeSetCount()
+
     fun observeAnyLogs(): Flow<Boolean> = dao.observeAnyLogs()
 
     fun observeHistory(from: LocalDate, to: LocalDate): Flow<HistoryData> =

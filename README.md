@@ -5,11 +5,11 @@
 Välitreeni (Finnish for "in-between workout") is an Android app for doing bodyweight exercises at home in short bursts across the day, instead of finding an hour for the gym. A few times a day it reminds you to do one quick round, a set of each of today's moves. That takes two or three minutes, and by the evening the day's goals are done.
 
 <p align="center">
-  <img src="docs/screenshots/today.webp" width="240" alt="Today screen: a dark green card with 1 of 4 goals done, a 9-day streak and a Start round button, above today's four moves with their progress">
+  <img src="docs/screenshots/today.webp" width="240" alt="Today screen with a growing forest, Start round and Just one set">
   &nbsp;
   <img src="docs/screenshots/round.webp" width="240" alt="Round screen: push-ups with a stick-figure animation, 10 reps, a How did that feel? choice of Too hard, OK or Too easy, an Easier version: Knee push-ups link, and Skip and Done buttons">
   &nbsp;
-  <img src="docs/screenshots/history.webp" width="240" alt="History screen: current and best streak, and a five-week calendar of goal days">
+  <img src="docs/screenshots/history.webp" width="240" alt="History with activity and goal streaks, weekly progress and a five-week calendar">
 </p>
 
 ## How it works
@@ -28,7 +28,9 @@ Välitreeni (Finnish for "in-between workout") is an Android app for doing bodyw
 
 **Learn the moves.** Every move has a tutorial with steps, common mistakes, and tips for making it easier or harder.
 
-**Keep the streak.** A day counts when every goal is met. History shows your current and best streak, five weeks of goal days, and a weekly chart for each move.
+**Grow your forest.** Tap **Just one set** to finish after a single exercise or keep going. Every three sets grow a tree, including sets logged from reminders. Days off leave your forest intact.
+
+**See your progress.** One set keeps your activity streak going. Meeting every daily goal keeps your goal streak going. History also shows active days this week and month, a five-week calendar and weekly charts for each move.
 
 <p align="center">
   <img src="docs/screenshots/tutorial.webp" width="240" alt="Tutorial for pike push-ups: animated figure, how-to steps, mistakes to avoid, and easier and harder versions">

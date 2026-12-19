@@ -67,9 +67,11 @@ class FitRepositoryTest {
         val round = repo.day(day).round
         assertEquals(4, round.items.size)
         repo.logAll(round.items.map { it.exerciseId to it.amount }, LogSource.NOTIFICATION)
+        assertEquals(4, repo.observeSetCount().first())
         val first = round.items.first()
         assertEquals(first.amount, repo.day(day).focus.single { it.exercise.id == first.exerciseId }.done)
         repo.undoLast(first.exerciseId, day)
+        assertEquals(3, repo.observeSetCount().first())
         assertEquals(0, repo.day(day).focus.single { it.exercise.id == first.exerciseId }.done)
     }
 

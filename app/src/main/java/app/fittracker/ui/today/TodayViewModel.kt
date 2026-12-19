@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 
 data class TodayUiState(
     val day: DayView,
+    val sets: Int,
     val streak: Int,
     val newMoves: Set<Long>,
     val nextReminderAt: Instant?,
@@ -42,9 +43,11 @@ class TodayViewModel(private val app: FitApp) : ViewModel() {
                     repo.observeDay(day),
                     repo.observeHistory(day.minusDays(STREAK_LOOKBACK_DAYS), day),
                     app.settings.settings,
-                ) { view, history, settings ->
+                    repo.observeSetCount(),
+                ) { view, history, settings, sets ->
                     TodayUiState(
                         day = view,
+                        sets = sets,
                         streak = Streak.length(history.days, day),
                         // Re-evaluated on every change so a swapped-in move gets its "new" badge too.
                         newMoves = view.focus.map { it.exercise.id }.filter { repo.isNewMove(it, day) }.toSet(),

@@ -32,6 +32,7 @@ private const val ADVANCE_COOLDOWN_MS = 500L
 
 class RoundViewModel(private val app: FitApp) : ViewModel() {
     private val repo = app.repository
+    val setCount = repo.observeSetCount()
 
     // Fixed when the screen opens: each logged set changes today's round, and the plan must not
     // shift under the user halfway through.

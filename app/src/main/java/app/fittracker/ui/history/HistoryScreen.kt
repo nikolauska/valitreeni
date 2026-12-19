@@ -119,7 +119,7 @@ fun HistoryScreen() {
                     modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp),
                 )
             }
-            item { StreakCard(s.streak, s.best) }
+            item { StreakCard(s) }
             item { GoalGrid(s) }
             item { WeekChart(s) }
         }
@@ -127,12 +127,20 @@ fun HistoryScreen() {
 }
 
 @Composable
-private fun StreakCard(streak: Int, best: Int) {
+private fun StreakCard(s: HistoryUiState) {
+    val start = s.today.with(TemporalAdjusters.previousOrSame(WeekFields.of(currentLocale()).firstDayOfWeek))
+    val week = s.data.days.filterKeys { it >= start }.values
+    val month = s.data.days.count { (date, day) -> date >= s.today.withDayOfMonth(1) && day.anythingLogged }
     val brand = MaterialTheme.brand
     Surface(color = brand.hero, contentColor = brand.onHero, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(18.dp)) {
-            StreakNumber(stringResource(R.string.history_streak_label), streak, Modifier.weight(1f))
-            StreakNumber(stringResource(R.string.history_best_label), best, Modifier.weight(1f))
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row {
+                StreakNumber(stringResource(R.string.activity_streak), Streak.activity(s.data.days, s.today), Modifier.weight(1f))
+                StreakNumber(stringResource(R.string.history_streak_label), s.streak, Modifier.weight(1f))
+            }
+            Text(stringResource(R.string.week_activity, week.count { it.anythingLogged },
+                week.count { Streak.status(it) == DayStatus.ALL_GOALS }), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.month_activity, month, s.best), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

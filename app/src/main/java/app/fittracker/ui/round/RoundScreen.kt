@@ -42,6 +42,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -90,10 +91,11 @@ import app.fittracker.ui.figure.MoveFigure
 import app.fittracker.ui.figure.Poses
 import app.fittracker.ui.setAmount
 import app.fittracker.ui.theme.brand
+import app.fittracker.ui.today.ForestView
 import kotlinx.coroutines.delay
 
 @Composable
-fun RoundScreen(onBack: () -> Unit, onOpenTutorial: (Long) -> Unit) {
+fun RoundScreen(onBack: () -> Unit, onOpenTutorial: (Long) -> Unit, single: Boolean = false) {
     val app = LocalContext.current.applicationContext as FitApp
     val vm: RoundViewModel = viewModel { RoundViewModel(app) }
     val plan by vm.plan.collectAsStateWithLifecycle()
@@ -107,12 +109,20 @@ fun RoundScreen(onBack: () -> Unit, onOpenTutorial: (Long) -> Unit) {
     }
 
     val p = plan ?: return
+    var continuing by rememberSaveable { mutableStateOf(false) }
+    val oneSet = single && !continuing
     when {
         p.sets.isEmpty() -> AllDone(onBack)
         checklist -> Checklist(p, p.sets.drop(vm.index), vm.saving, onBack = { checklist = false }, onLog = { vm.logAll(it, onBack) })
+        oneSet && vm.logged > 0 -> {
+            val count by vm.setCount.collectAsStateWithLifecycle(initialValue = -1)
+            val more: (() -> Unit)? = if (vm.index < p.sets.size) ({ continuing = true }) else null
+            if (count >= 0) Finished(vm.logged, onBack, count, more)
+        }
         vm.index >= p.sets.size -> Finished(vm.logged, onBack)
         else -> Guided(
-            p, vm.index, onClose = onBack, onLogAll = { checklist = true }, onDone = vm::done, onSkip = vm::skip,
+            p, vm.index, oneSet, onClose = onBack, onLogAll = { checklist = true },
+            onDone = vm::done, onSkip = if (oneSet && vm.index == p.sets.lastIndex) onBack else vm::skip,
             onEasier = vm::switchToEasier, onOpenTutorial = onOpenTutorial,
         )
     }
@@ -122,6 +132,7 @@ fun RoundScreen(onBack: () -> Unit, onOpenTutorial: (Long) -> Unit) {
 private fun Guided(
     plan: RoundPlan,
     index: Int,
+    oneSet: Boolean,
     onClose: () -> Unit,
     onLogAll: () -> Unit,
     onDone: (Effort) -> Unit,
@@ -134,7 +145,7 @@ private fun Guided(
     var effort by rememberSaveable(index, set.exercise.id) { mutableStateOf(Effort.OK) }
     val e = set.exercise
     val brand = MaterialTheme.brand
-    val next = plan.sets.getOrNull(index + 1)?.let { exerciseName(it.exercise) }
+    val next = if (oneSet) null else plan.sets.getOrNull(index + 1)?.let { exerciseName(it.exercise) }
     // Keyed by the move too: "Easier version" swaps the move at the same index, and its hold
     // time must not inherit the harder move's countdown.
     val timer = if (e.unit == MoveUnit.SECONDS) rememberHoldTimer(set.amount, index, e.id) else null
@@ -144,8 +155,8 @@ private fun Guided(
                 navigationIcon = {
                     IconButton(onClick = onClose) { Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.cd_close)) }
                 },
-                title = { ProgressDots(plan.sets.size, index) },
-                actions = { TextButton(onClick = onLogAll) { Text(stringResource(R.string.round_log_all)) } },
+                title = { if (!oneSet) ProgressDots(plan.sets.size, index) },
+                actions = { if (!oneSet) TextButton(onClick = onLogAll) { Text(stringResource(R.string.round_log_all)) } },
             )
         },
     ) { padding ->
@@ -155,7 +166,7 @@ private fun Guided(
         ) {
             Column(Modifier.padding(horizontal = 4.dp)) {
                 Text(
-                    stringResource(R.string.notif_round_summary, plan.roundNumber, plan.totalRounds).uppercase(currentLocale()) +
+                    if (oneSet) stringResource(R.string.single_set) else stringResource(R.string.notif_round_summary, plan.roundNumber, plan.totalRounds).uppercase(currentLocale()) +
                         "  ·  ${index + 1} / ${plan.sets.size}",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -390,7 +401,7 @@ private fun chime(context: Context) {
 private var chimePlayer: MediaPlayer? = null
 
 @Composable
-private fun Finished(logged: Int, onBack: () -> Unit) {
+private fun Finished(logged: Int, onBack: () -> Unit, sets: Int? = null, more: (() -> Unit)? = null) {
     val brand = MaterialTheme.brand
     Scaffold { padding ->
         Column(
@@ -401,13 +412,19 @@ private fun Finished(logged: Int, onBack: () -> Unit) {
             Box(Modifier.size(88.dp).background(brand.done, CircleShape), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(48.dp))
             }
-            Text(stringResource(R.string.round_finished_title), style = MaterialTheme.typography.headlineLarge)
+            Text(stringResource(if (sets != null) R.string.single_done else R.string.round_finished_title), style = MaterialTheme.typography.headlineLarge)
             Text(
                 pluralStringResource(R.plurals.round_finished_sets, logged, logged),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (sets != null) {
+                Surface(color = brand.hero, contentColor = brand.onHero, shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.padding(12.dp)) { ForestView(sets) }
+                }
+            }
             Button(onClick = onBack, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.back_to_today)) }
+            if (more != null) TextButton(onClick = more) { Text(stringResource(R.string.continue_round)) }
         }
     }
 }

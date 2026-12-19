@@ -219,8 +219,14 @@
     <string name="history_title">History</string>
     <string name="history_week_total">in these 7 days</string>
     <string name="history_goal_days">Goal days</string>
-    <string name="history_streak_label">Streak</string>
-    <string name="history_best_label">Best</string>
+    <string name="history_streak_label">Goal streak</string>
+    <string name="single_set">Just one set</string>
+    <string name="single_done">Set complete!</string>
+    <string name="continue_round">Continue round</string>
+    <string name="forest">Trees: %1$d  ·  Next tree: %2$d/%3$d sets</string>
+    <string name="activity_streak">Activity streak</string>
+    <string name="week_activity">This week · Active days: %1$d · Goal days: %2$d</string>
+    <string name="month_activity">Active days this month: %1$d\nBest goal streak in history: %2$d</string>
     <plurals name="history_days_unit">
         <item quantity="one">day</item>
         <item quantity="other">days</item>

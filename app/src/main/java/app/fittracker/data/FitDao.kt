@@ -109,6 +109,9 @@ interface FitDao {
     @Query("SELECT COUNT(*) FROM log_entry WHERE exerciseId IN (:exerciseIds) AND localDate = :date")
     suspend fun logCount(exerciseIds: List<Long>, date: LocalDate): Int
 
+    @Query("SELECT COUNT(*) FROM log_entry")
+    fun observeSetCount(): Flow<Int>
+
     @Query("SELECT EXISTS(SELECT 1 FROM log_entry)")
     fun observeAnyLogs(): Flow<Boolean>
 

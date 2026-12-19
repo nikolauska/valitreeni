@@ -219,8 +219,14 @@
     <string name="history_title">Historia</string>
     <string name="history_week_total">näinä 7 päivänä</string>
     <string name="history_goal_days">Tavoitepäivät</string>
-    <string name="history_streak_label">Putki</string>
-    <string name="history_best_label">Paras</string>
+    <string name="history_streak_label">Tavoiteputki</string>
+    <string name="single_set">Vain yksi sarja</string>
+    <string name="single_done">Sarja tehty!</string>
+    <string name="continue_round">Jatka kierrosta</string>
+    <string name="forest">Puita: %1$d  ·  Seuraava puu: %2$d/%3$d sarjaa</string>
+    <string name="activity_streak">Aktiivisuusputki</string>
+    <string name="week_activity">Tällä viikolla · Aktiivipäivät: %1$d · Tavoitepäivät: %2$d</string>
+    <string name="month_activity">Aktiivisia päiviä tässä kuussa: %1$d\nPisin tavoiteputki historiassa: %2$d</string>
     <plurals name="history_days_unit">
         <item quantity="one">päivä</item>
         <item quantity="other">päivää</item>

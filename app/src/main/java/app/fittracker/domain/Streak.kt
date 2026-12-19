@@ -11,6 +11,9 @@ data class FocusDay(
 )
 
 object Streak {
+    fun activity(days: Map<LocalDate, FocusDay>, today: LocalDate): Int =
+        countBack(today) { days[it]?.anythingLogged == true }
+
     fun status(day: FocusDay?): DayStatus = when {
         day == null -> DayStatus.NONE
         day.goalsMet.isNotEmpty() && day.goalsMet.all { it } -> DayStatus.ALL_GOALS
@@ -22,10 +25,13 @@ object Streak {
      * Goal days in a row ending today. Today only adds to the streak once its goals are met,
      * but an unfinished today doesn't break it - otherwise the streak would read 0 every morning.
      */
-    fun length(days: Map<LocalDate, FocusDay>, today: LocalDate): Int {
-        var count = if (status(days[today]) == DayStatus.ALL_GOALS) 1 else 0
+    fun length(days: Map<LocalDate, FocusDay>, today: LocalDate): Int =
+        countBack(today) { status(days[it]) == DayStatus.ALL_GOALS }
+
+    private fun countBack(today: LocalDate, qualifies: (LocalDate) -> Boolean): Int {
+        var count = if (qualifies(today)) 1 else 0
         var day = today.minusDays(1)
-        while (status(days[day]) == DayStatus.ALL_GOALS) {
+        while (qualifies(day)) {
             count++
             day = day.minusDays(1)
         }

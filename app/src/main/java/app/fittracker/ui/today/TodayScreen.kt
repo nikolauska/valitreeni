@@ -92,6 +92,7 @@ private const val COLLAPSED = Long.MIN_VALUE + 1
 
 @Composable
 fun TodayScreen(
+    onSingle: () -> Unit,
     onStartRound: () -> Unit,
     onOpenTutorial: (exerciseId: Long) -> Unit,
     onOpenSettings: () -> Unit,
@@ -123,7 +124,7 @@ fun TodayScreen(
             if (s.day.focus.isEmpty()) {
                 item { EmptyFocus(onOpenSettings) }
             } else {
-                item { HeroCard(s, onStartRound) }
+                item { HeroCard(s, onStartRound, onSingle) }
             }
             item { Nudges(s, onDismissMissed = vm::dismissMissedReminder) }
             if (s.day.focus.isNotEmpty()) item { FocusHeader(s) }
@@ -185,7 +186,7 @@ private fun Header(state: TodayUiState) {
 }
 
 @Composable
-private fun HeroCard(state: TodayUiState, onStartRound: () -> Unit) {
+private fun HeroCard(state: TodayUiState, onStartRound: () -> Unit, onSingle: () -> Unit) {
     val brand = MaterialTheme.brand
     val focus = state.day.focus
     val round = state.day.round
@@ -215,6 +216,7 @@ private fun HeroCard(state: TodayUiState, onStartRound: () -> Unit) {
                     if (state.streak > 0) StreakPill(state.streak, Modifier.padding(top = 8.dp))
                 }
             }
+            ForestView(state.sets)
             if (!round.isEmpty) {
                 Button(
                     onClick = onStartRound,
@@ -229,6 +231,9 @@ private fun HeroCard(state: TodayUiState, onStartRound: () -> Unit) {
                         style = MaterialTheme.typography.labelLarge,
                         color = brand.onAccent.copy(alpha = 0.7f),
                     )
+                }
+                TextButton(onClick = onSingle, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.single_set), color = brand.onHero)
                 }
             }
         }

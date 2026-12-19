@@ -46,6 +46,7 @@ object Routes {
     const val TODAY = "today"
     const val HISTORY = "history"
     const val SETTINGS = "settings"
+    const val SINGLE = "single"
     const val ROUND = "round"
     const val TUTORIAL = "tutorial/{id}"
     const val EDIT = "edit/{id}"
@@ -129,6 +130,7 @@ fun AppNav(openRoundRequest: Int, onRoundRequestHandled: () -> Unit) {
         NavHost(nav, startDestination = Routes.TODAY, modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
             composable(Routes.TODAY) {
                 TodayScreen(
+                    onSingle = { nav.navigate(Routes.SINGLE) { launchSingleTop = true } },
                     onStartRound = { nav.navigate(Routes.ROUND) { launchSingleTop = true } },
                     onOpenTutorial = { nav.navigate(Routes.tutorial(it)) },
                     onOpenSettings = { openTab(Routes.SETTINGS) },
@@ -140,6 +142,9 @@ fun AppNav(openRoundRequest: Int, onRoundRequestHandled: () -> Unit) {
                     onEditExercise = { nav.navigate(Routes.edit(it)) },
                     onAddExercise = { nav.navigate(Routes.edit(NEW_EXERCISE_ID)) },
                 )
+            }
+            composable(Routes.SINGLE) {
+                RoundScreen(onBack = { nav.popBackStack() }, onOpenTutorial = { nav.navigate(Routes.tutorial(it)) }, single = true)
             }
             composable(Routes.ROUND) {
                 RoundScreen(onBack = { nav.popBackStack() }, onOpenTutorial = { nav.navigate(Routes.tutorial(it)) })

@@ -8,6 +8,18 @@ class StreakTest {
     private val today = LocalDate.of(2026, 11, 7)
     private val full = FocusDay(listOf(true, true, true, true), anythingLogged = true)
     private val partial = FocusDay(listOf(true, false, true, true), anythingLogged = true)
+    @Test fun partialDaysKeepActivityAliveThroughAnEmptyMorning() {
+        val days = mapOf(today.minusDays(1) to partial, today.minusDays(2) to full, today.minusDays(4) to full)
+        assertEquals(2, Streak.activity(days, today))
+        assertEquals(0, Streak.length(days, today))
+        assertEquals(3, Streak.activity(days + (today to partial), today))
+    }
+
+    @Test fun everyThreeSetsGrowOneTree() {
+        assertEquals(Forest(0, 0), Forest.fromSets(0))
+        assertEquals(Forest(6, 2), Forest.fromSets(20))
+        assertEquals(Forest(7, 0), Forest.fromSets(21))
+    }
 
     @Test
     fun `unfinished today does not break the streak`() {
